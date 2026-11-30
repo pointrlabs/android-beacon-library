@@ -42,12 +42,17 @@ settings (#1221). Pointr's changes, one commit each:
   `:PointrSDK`, AltBeacon's own dependencies, no Dokka or Maven Central publishing. AltBeacon's own tests are not
   built here: run them with AltBeacon's build, `./gradlew test` on a branch from `upstream/master`.
 - Sent to AltBeacon as #1257 (branch `android-17-scan-allowance`), on the branch `RD-1589-altbeacon-background-scanning`
-  here: Android 17's scan allowance
-  (`CycledLeScannerForLollipop`). The Pixel 9's Bluetooth stack gives an app 6 minutes of scanning an hour while it
-  is not on screen, so on Android 17 and later the foreground service scans off screen with a low power batch scan,
-  which costs 10% of that time and lasts the hour. It fetches the results every second, and isn't restarted every 4
-  minutes: batch scans get no scan timeout. It starts the scan again after a gap of more than 25 s, at most once a
-  minute, for a Bluetooth stack bug. Found with SimpleBeaconScanner.
+  here: Android 17's scan allowance, in `Android17ThrottledScanManager`, which `CycledLeScannerForLollipop` asks
+  when to use a batch scan and when to start it again. The Pixel 9's Bluetooth stack gives an app 6 minutes of
+  scanning an hour while it is not on screen, so on Android 17 and later the foreground service scans off screen with
+  a low power batch scan, which lasts the hour: Bluetooth module 372042320 charged it 10% of that time, 373041380
+  charges nothing. It fetches the results every second, and isn't restarted every 4 minutes: batch scans get no scan
+  timeout. For a Bluetooth stack bug, it starts the scan again, at most once a minute, after a gap of more than 25 s,
+  or after 4 gaps of 9 to 25 s in a row, the rate of the stack's screen-off mode. While that rate stays, the wait
+  before the next such restart doubles, up to 16 minutes. Found with SimpleBeaconScanner.
   By default only phones with Google's Bluetooth module (`com.google.android.bluetooth`, Pixels) get the batch scan,
   since Samsung phones with Android 17 have no allowance.
   `Settings(android17BatchScanMode = ON/OFF)` turns it on or off for every Android 17 phone (AUTO is the default).
+  Here it tells the foreground service by `isForegroundServiceScanningEnabled()` from
+  `optional-foreground-service-notification` (#1256). #1257 can't use that before #1256 is merged, so it checks for
+  `Settings.ForegroundServiceScanStrategy` or a notification instead.
