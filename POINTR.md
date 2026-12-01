@@ -25,14 +25,15 @@ Master already restarts a long running scan every 4 minutes, before Android's Bl
 (`scan_timeout_millis`, 5 minutes on Pixel and Samsung phones), and uses the background between scan period of the
 settings (#1221). Pointr's changes, one commit each:
 
-- For AltBeacon too, each on its own branch of the fork, to be sent as a pull request:
-  - `fix-nullable-requested-permissions-flags`: `PermissionsInspector` reads `requestedPermissionsFlags` as nullable,
-    as compile SDK 35 and later declare it.
-  - `fix-bluetooth-scan-permission-check`: `PermissionsInspector` checks `BLUETOOTH_SCAN` for apps that target
-    Android 12 or later on Android 12 or later, and `BLUETOOTH` and `BLUETOOTH_ADMIN` otherwise. Master asks for those
-    two in every case, so in a debug build ranging threw "AndroidManifest.xml is misconfigured for beacon scanning" in
-    apps that declare them with `maxSdkVersion="30"`, as `:PointrSDK` does.
-  - `optional-foreground-service-notification`: the foreground service strategy needs no notification:
+- For AltBeacon too, each on its own branch of the fork, sent as a pull request. AltBeacon merged #1254 and #1255
+  on 12 Nov 2026, #1256 is open. No AltBeacon release has them yet.
+  - `fix-nullable-requested-permissions-flags` (#1254): `PermissionsInspector` reads `requestedPermissionsFlags` as
+    nullable, as compile SDK 35 and later declare it.
+  - `fix-bluetooth-scan-permission-check` (#1255): `PermissionsInspector` checks `BLUETOOTH_SCAN` for apps that
+    target Android 12 or later on Android 12 or later, and `BLUETOOTH` and `BLUETOOTH_ADMIN` otherwise. Master asked
+    for those two in every case, so in a debug build ranging threw "AndroidManifest.xml is misconfigured for beacon
+    scanning" in apps that declare them with `maxSdkVersion="30"`, as `:PointrSDK` does.
+  - `optional-foreground-service-notification` (#1256): the foreground service strategy needs no notification:
     `Settings.ForegroundServiceScanStrategy(notificationId)` and
     `BeaconManager.enableForegroundServiceScanning(null, notificationId)`. `BeaconService` then shows the notification
     the app already shows with that id, or a plain one with the app's name and icon on a channel of its own
@@ -41,18 +42,19 @@ settings (#1221). Pointr's changes, one commit each:
 - For Pointr only: `lib/build.gradle` fits core-android-sdk: compile SDK 37, min SDK 28, Java 11 and Kotlin 2.0 like
   `:PointrSDK`, AltBeacon's own dependencies, no Dokka or Maven Central publishing. AltBeacon's own tests are not
   built here: run them with AltBeacon's build, `./gradlew test` on a branch from `upstream/master`.
-- Sent to AltBeacon as #1257 (branch `android-17-scan-allowance`), on the branch `RD-1589-altbeacon-background-scanning`
-  here: Android 17's scan allowance, in `Android17ThrottledScanManager`, which `CycledLeScannerForLollipop` asks
-  when to use a batch scan and when to start it again. The Pixel 9's Bluetooth stack gives an app 6 minutes of
-  scanning an hour while it is not on screen, so on Android 17 and later the foreground service scans off screen with
-  a low power batch scan, which lasts the hour: Bluetooth module 372042320 charged it 10% of that time, 373041380
-  charges nothing. It fetches the results every second, and isn't restarted every 4 minutes: batch scans get no scan
-  timeout. For a Bluetooth stack bug, it starts the scan again, at most once a minute, after a gap of more than 25 s,
-  or after 4 gaps of 9 to 25 s in a row, the rate of the stack's screen-off mode. While that rate stays, the wait
-  before the next such restart doubles, up to 16 minutes. Found with SimpleBeaconScanner.
+- Merged into AltBeacon's master as #1257 (branch `android-17-scan-allowance`) on 30 Nov 2026, not released yet, on
+  the branch `RD-1589-altbeacon-background-scanning` here: Android 17's scan allowance, in
+  `Android17ThrottledScanManager`, which `CycledLeScannerForLollipop` asks when to use a batch scan and when to start
+  it again. The Pixel 9's Bluetooth stack gives an app 6 minutes of scanning an hour while it is not on screen, so on
+  Android 17 and later the foreground service scans off screen with a low power batch scan, which lasts the hour:
+  Bluetooth module 372042320 charged it 10% of that time, 373041380 charges nothing. It fetches the results every
+  second, and isn't restarted every 4 minutes: batch scans get no scan timeout. For a Bluetooth stack bug, it starts
+  the scan again, at most once a minute, after a gap of more than 25 s, or after 4 gaps of 9 to 25 s in a row, the
+  rate of the stack's screen-off mode. While that rate stays, the wait before the next such restart doubles, up to
+  16 minutes. Found with SimpleBeaconScanner.
   By default only phones with Google's Bluetooth module (`com.google.android.bluetooth`, Pixels) get the batch scan,
   since Samsung phones with Android 17 have no allowance.
   `Settings(android17BatchScanMode = ON/OFF)` turns it on or off for every Android 17 phone (AUTO is the default).
-  Here it tells the foreground service by `isForegroundServiceScanningEnabled()` from
-  `optional-foreground-service-notification` (#1256). #1257 can't use that before #1256 is merged, so it checks for
-  `Settings.ForegroundServiceScanStrategy` or a notification instead.
+  Here it tells the foreground service by `isForegroundServiceScanningEnabled()` from #1256. AltBeacon's master
+  checks for `Settings.ForegroundServiceScanStrategy` or a notification instead, until #1256, which now also switches
+  it to `isForegroundServiceScanningEnabled()`, is merged.
