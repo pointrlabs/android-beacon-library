@@ -90,14 +90,18 @@ class Android17ThrottledScanManager(private val context: Context) {
      * On screen, scanning costs no allowance, so the scan stays in low latency.
      */
     fun isAndroid17BatchScanNeeded(backgroundFlag: Boolean): Boolean {
-        // Settings.ForegroundServiceScanStrategy and BeaconManager.enableForegroundServiceScanning both
-        // turn the foreground service on, with or without a notification
-        if (Build.VERSION.SDK_INT < ANDROID_17 || !backgroundFlag ||
+        if (Build.VERSION.SDK_INT < ANDROID_17 || !backgroundFlag) {
+            return false
+        }
+        val settings = beaconManager.activeSettings
+        // Apps turn on the foreground service with Settings.ForegroundServiceScanStrategy, or with
+        // BeaconManager.enableForegroundServiceScanning, which leaves the scan strategy in the
+        // settings as it was.  Both work with or without a notification.
+        if (settings.scanStrategy !is Settings.ForegroundServiceScanStrategy &&
             !beaconManager.isForegroundServiceScanningEnabled
         ) {
             return false
         }
-        val settings = beaconManager.activeSettings
         val mode = settings.android17BatchScanMode
         if (mode == Settings.Android17BatchScanMode.OFF ||
             (mode == Settings.Android17BatchScanMode.AUTO && !hasGoogleBluetoothStack())

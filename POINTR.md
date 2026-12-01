@@ -55,6 +55,6 @@ settings (#1221). Pointr's changes, one commit each:
   By default only phones with Google's Bluetooth module (`com.google.android.bluetooth`, Pixels) get the batch scan,
   since Samsung phones with Android 17 have no allowance.
   `Settings(android17BatchScanMode = ON/OFF)` turns it on or off for every Android 17 phone (AUTO is the default).
-  Here it tells the foreground service by `isForegroundServiceScanningEnabled()` from #1256. AltBeacon's master
-  checks for `Settings.ForegroundServiceScanStrategy` or a notification instead, until #1256, which now also switches
-  it to `isForegroundServiceScanningEnabled()`, is merged.
+  It tells the foreground service by `Settings.ForegroundServiceScanStrategy` or by
+  `isForegroundServiceScanningEnabled()` from #1256, as #1256 does. Until #1256 is merged, AltBeacon's master checks
+  for a notification instead of `isForegroundServiceScanningEnabled()`.

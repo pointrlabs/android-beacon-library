@@ -81,7 +81,7 @@ class Android17ThrottledScanManagerTest {
     @Test
     fun testIsAndroid17BatchScanNeeded_FalseForeground() {
         ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", 37)
-        // No foreground service notification set by default
+        // No foreground service by default
         assertFalse(manager.isAndroid17BatchScanNeeded(true))
     }
 
@@ -134,6 +134,17 @@ class Android17ThrottledScanManagerTest {
         // The older API leaves the scan strategy in the settings as it was
         beaconManager.enableForegroundServiceScanning(mock(android.app.Notification::class.java), 1)
         assertFalse(beaconManager.activeSettings.scanStrategy is Settings.ForegroundServiceScanStrategy)
+        stubBatchScanSupported()
+
+        assertTrue(manager.isAndroid17BatchScanNeeded(true))
+    }
+
+    @Test
+    fun testIsAndroid17BatchScanNeeded_TrueWithEnableForegroundServiceScanningAndNoNotification() {
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", 37)
+        val beaconManager = BeaconManager.getInstanceForApplication(context)
+        beaconManager.adjustSettings(Settings(android17BatchScanMode = Settings.Android17BatchScanMode.ON))
+        beaconManager.enableForegroundServiceScanning(null, 1)
         stubBatchScanSupported()
 
         assertTrue(manager.isAndroid17BatchScanNeeded(true))
